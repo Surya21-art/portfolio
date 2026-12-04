@@ -56,6 +56,7 @@ export default function Contact() {
   const formRef = useRef(null);
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "", _honey: "" });
   const [status, setStatus] = useState("idle");
+  const [errorDetail, setErrorDetail] = useState("");
   const [errors, setErrors] = useState({});
 
   const validate = () => {
@@ -84,21 +85,27 @@ export default function Contact() {
     }
 
     if (!emailConfig.serviceId || !emailConfig.templateId || !emailConfig.publicKey) {
+      setErrorDetail("EmailJS not configured — add VITE_EMAILJS_* variables to .env.local (or Vercel env settings).");
       setStatus("error");
       return;
     }
 
     setStatus("sending");
+    setErrorDetail("");
     try {
       await emailjs.sendForm(
         emailConfig.serviceId,
         emailConfig.templateId,
         formRef.current,
-        emailConfig.publicKey
+        { publicKey: emailConfig.publicKey }
       );
       setStatus("success");
       setForm({ name: "", email: "", subject: "", message: "", _honey: "" });
-    } catch {
+    } catch (error) {
+      console.error("EmailJS Error:", error);
+      console.error("Status:", error?.status);
+      console.error("Details:", error?.text);
+      setErrorDetail(error?.text || error?.message || "Failed to send. Please try again or email directly.");
       setStatus("error");
     }
   };
@@ -379,9 +386,7 @@ export default function Contact() {
                   }}
                 >
                   <AlertCircle size={15} />
-                  {!emailConfig.serviceId
-                    ? "EmailJS not configured — please add VITE_EMAILJS_* variables to .env.local"
-                    : "Failed to send. Please try again or email directly."}
+                  <span>{errorDetail || "Failed to send. Please try again or email directly."}</span>
                 </div>
               )}
 
